@@ -1,0 +1,26 @@
+{
+  "_comment": "Copy this file to config.json and fill in your values.",
+
+  "project": "C:/GIS/Projects/MyProject.aprx",
+  "map": "Main Map",
+  "service_name": "MyMapService",
+
+  "server_url": "https://gis.example.com/server",
+  "portal_url": "https://gis.example.com/portal",
+
+  "username": "publisher",
+  "password": "changeme",
+  "use_arcgis_token": true,
+
+  "_comment_ags": "Alternatively, supply a pre-created .ags connection file instead of username/password.",
+  "server_connection_file": "",
+
+  "service_properties": {
+    "folder": "",
+    "portal_folder": "My Services",
+    "summary": "Published via arcgis-map-publisher",
+    "tags": "map, published",
+    "description": "",
+    "credits": ""
+  }
+}
