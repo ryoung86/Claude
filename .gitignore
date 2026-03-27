@@ -1,0 +1,6 @@
+config.json
+*.sd
+*.sddraft
+*.ags
+__pycache__/
+*.pyc
