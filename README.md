@@ -33,26 +33,58 @@ A Python tool for publishing ArcGIS Pro maps as **Map Image Layers** to an **Arc
 Run inside the ArcGIS Pro Python environment:
 
 ```bash
-# Windows (typical path)
-"C:/Program Files/ArcGIS/Pro/bin/Python/envs/arcgispro-py3/python.exe" cli.py
+# Windows (typical path to ArcGIS Pro's Python)
+"C:/Program Files/ArcGIS/Pro/bin/Python/envs/arcgispro-py3/python.exe" cli.py --batch
 
-# With explicit arguments (override config.json values)
-python cli.py --project MyProject.aprx --map "Main Map" --service MyService --config config.json
+# Batch: publish all maps defined in config.json (overwrites existing services)
+python cli.py --batch
+
+# Single map
+python cli.py --project MyProject.aprx --map "Parcels" --service Parcels_MIL
+
+# Overwrite an existing service explicitly
+python cli.py --overwrite --project MyProject.aprx --map "Roads" --service Roads_MIL
+
+# Prevent overwrite (fail if service already exists)
+python cli.py --no-overwrite --project MyProject.aprx --map "Roads" --service Roads_MIL
 
 # Verbose output
-python cli.py --verbose
+python cli.py --batch --verbose
 ```
 
 ### CLI flags
 
 | Flag | Short | Description |
 |------|-------|-------------|
+| `--batch` | | Publish all maps listed in `config["maps"]` |
 | `--project` | `-p` | Path to `.aprx` file |
-| `--map` | `-m` | Map name in the project |
-| `--service` | `-s` | Published service name |
+| `--map` | `-m` | Map name in the project (single-map mode) |
+| `--service` | `-s` | Published service name (single-map mode) |
+| `--overwrite` | | Overwrite existing service (default: `true` from config) |
+| `--no-overwrite` | | Fail if a service with the same name exists |
 | `--config` | `-c` | Config JSON file (default: `config.json`) |
 | `--sd-folder` | | Directory for staging files |
 | `--verbose` | `-v` | Verbose logging |
+
+### Batch config (multiple maps)
+
+Add a `"maps"` list to `config.json`. Each entry can override the global
+`project`, `overwrite`, and `service_properties`:
+
+```json
+{
+  "project": "C:/GIS/Projects/MyProject.aprx",
+  "server_url": "https://gis.example.com/server",
+  "overwrite": true,
+  "maps": [
+    { "map": "Parcels",   "service_name": "Parcels_MIL" },
+    { "map": "Roads",     "service_name": "Roads_MIL" },
+    { "map": "Hydrology", "service_name": "Hydrology_MIL",
+      "project": "C:/GIS/Projects/Hydrology.aprx",
+      "service_properties": { "folder": "Hydrology" } }
+  ]
+}
+```
 
 ## How it works
 

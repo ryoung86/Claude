@@ -2,8 +2,6 @@
   "_comment": "Copy this file to config.json and fill in your values.",
 
   "project": "C:/GIS/Projects/MyProject.aprx",
-  "map": "Main Map",
-  "service_name": "MyMapService",
 
   "server_url": "https://gis.example.com/server",
   "portal_url": "https://gis.example.com/portal",
@@ -15,6 +13,9 @@
   "_comment_ags": "Alternatively, supply a pre-created .ags connection file instead of username/password.",
   "server_connection_file": "",
 
+  "_comment_overwrite": "Set to true to overwrite existing services (default). Set to false to fail if a service already exists.",
+  "overwrite": true,
+
   "service_properties": {
     "folder": "",
     "portal_folder": "My Services",
@@ -22,5 +23,26 @@
     "tags": "map, published",
     "description": "",
     "credits": ""
-  }
+  },
+
+  "_comment_maps": "Define multiple maps here for batch publishing (python cli.py --batch).",
+  "maps": [
+    {
+      "map": "Parcels",
+      "service_name": "Parcels_MIL"
+    },
+    {
+      "map": "Roads",
+      "service_name": "Roads_MIL"
+    },
+    {
+      "map": "Hydrology",
+      "service_name": "Hydrology_MIL",
+      "_comment": "Per-map overrides: different project file or service folder.",
+      "project": "C:/GIS/Projects/Hydrology.aprx",
+      "service_properties": {
+        "folder": "Hydrology"
+      }
+    }
+  ]
 }

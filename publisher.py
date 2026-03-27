@@ -69,6 +69,7 @@ def publish_map(
     service_name: str,
     config: dict,
     sd_folder: str | None = None,
+    overwrite: bool = True,
 ) -> str:
     """
     Publish a map from an ArcGIS Pro project as a Map Image Layer.
@@ -86,6 +87,8 @@ def publish_map(
     sd_folder : str, optional
         Directory to write the .sddraft / .sd files.
         Defaults to a temporary directory.
+    overwrite : bool
+        If True (default), overwrite an existing service with the same name.
 
     Returns
     -------
@@ -159,7 +162,9 @@ def publish_map(
     # ------------------------------------------------------------------
     # 4. Upload and publish.
     # ------------------------------------------------------------------
-    logger.info("Uploading and publishing service to Enterprise...")
+    override_flag = "OVERRIDE_EXISTING_SERVICE" if overwrite else "NEW_SERVICE"
+    action = "Overwriting" if overwrite else "Publishing"
+    logger.info("%s service '%s' on Enterprise...", action, service_name)
     arcpy.server.UploadServiceDefinition(
         in_sd_file=sd_path,
         in_server=server_connection,
@@ -171,6 +176,7 @@ def publish_map(
         in_my_contents="NO_SHARE_ONLINE",
         in_public="PRIVATE",
         in_organization="NO_SHARE_ORGANIZATION",
+        in_override=override_flag,
     )
 
     service_url = (
@@ -181,3 +187,69 @@ def publish_map(
     )
     logger.info("Published successfully: %s", service_url)
     return service_url
+
+
+def publish_batch(config: dict, sd_folder: str | None = None) -> list[dict]:
+    """
+    Publish all maps listed under the ``maps`` key in the config.
+
+    Each entry in ``config["maps"]`` can override the top-level ``project``,
+    ``service_name``, and ``overwrite`` keys.  Example config shape::
+
+        {
+          "server_url": "...",
+          "overwrite": true,
+          "maps": [
+            {"map": "Parcels",      "service_name": "Parcels_MIL"},
+            {"map": "Roads",        "service_name": "Roads_MIL",  "project": "Roads.aprx"},
+            {"map": "Hydrology",    "service_name": "Hydrology_MIL", "overwrite": false}
+          ]
+        }
+
+    Returns a list of result dicts, one per map::
+
+        [{"map": ..., "service_name": ..., "url": ..., "error": None}, ...]
+    """
+    entries = config.get("maps")
+    if not entries:
+        raise ValueError("No 'maps' list found in config.")
+
+    results = []
+    for entry in entries:
+        map_name = entry["map"]
+        service_name = entry.get("service_name") or map_name
+        aprx_path = entry.get("project") or config.get("project")
+        overwrite = entry.get("overwrite", config.get("overwrite", True))
+
+        if not aprx_path:
+            results.append({
+                "map": map_name,
+                "service_name": service_name,
+                "url": None,
+                "error": "No project (.aprx) path specified.",
+            })
+            continue
+
+        # Per-map service_properties can override global ones.
+        merged_config = dict(config)
+        if "service_properties" in entry:
+            merged_config["service_properties"] = {
+                **config.get("service_properties", {}),
+                **entry["service_properties"],
+            }
+
+        try:
+            url = publish_map(
+                aprx_path=aprx_path,
+                map_name=map_name,
+                service_name=service_name,
+                config=merged_config,
+                sd_folder=sd_folder,
+                overwrite=overwrite,
+            )
+            results.append({"map": map_name, "service_name": service_name, "url": url, "error": None})
+        except Exception as exc:
+            logger.error("Failed to publish '%s': %s", map_name, exc)
+            results.append({"map": map_name, "service_name": service_name, "url": None, "error": str(exc)})
+
+    return results
